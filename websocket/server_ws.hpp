@@ -159,7 +159,7 @@ namespace SimpleWeb {
         std::function<void(const error_code)> callback;
       };
 
-      Mutex send_queue_mutex;
+      mutable Mutex send_queue_mutex;
       std::list<OutData> send_queue GUARDED_BY(send_queue_mutex);
 
       /// send_queue_mutex must be locked here
@@ -244,7 +244,10 @@ namespace SimpleWeb {
         send(out_message, std::move(callback), fin_rsv_opcode);
       }
 
-      std::size_t queued_messages_count() const { return send_queue.size(); }
+      std::size_t queued_messages_count() const { 
+        LockGuard lock(send_queue_mutex);
+        return send_queue.size(); 
+      }
 
       void send_close(int status, const std::string &reason = "", std::function<void(const error_code &)> callback = nullptr) {
         // Send close only once (in case close is initiated by server)
